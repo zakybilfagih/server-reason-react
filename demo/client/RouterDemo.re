@@ -45,11 +45,24 @@ let recordNavigationError =
       },
   });
 
+let requestCount = ref(0);
+
+/* Numbered per request, so the e2e checks see the value read when each
+   request starts. The Router-Registry entry must not reach the server. */
+let requestHeaders = () => {
+  incr(requestCount);
+  [
+    ("E2e-Request", string_of_int(requestCount^)),
+    ("Router-Registry", "app"),
+  ];
+};
+
 module ClientApp = {
   [@react.component]
   let make = () => {
     let initialElement = React.Experimental.usePromise(initialRSCModel);
-    <Router.React.Provider onNavigationError=recordNavigationError>
+    <Router.React.Provider
+      onNavigationError=recordNavigationError requestHeaders>
       initialElement
     </Router.React.Provider>;
   };

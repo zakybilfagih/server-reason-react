@@ -1349,6 +1349,43 @@ check("a search update on the old page during a pending page stays on the old pa
   }),
 );
 
+check("request headers reach prefetches and navigations, read when each starts", async ({ page, origin }) => {
+  await page.goto(`${origin}/demo/router/e2e`);
+  await ready(page, ".link-long");
+  const sent = [];
+  page.on("request", (request) => {
+    const headers = request.headers();
+    if (!headers["router-registry"]) return;
+    sent.push({
+      path: new URL(request.url()).pathname,
+      kind: headers["router-prefetch"] ?? "navigation",
+      request: Number(headers["e2e-request"]),
+      registry: headers["router-registry"],
+    });
+  });
+  const prefetched = prefetchOf(page, "/demo/router/e2e/long", "intent");
+  await page.hover(".link-long");
+  await prefetched;
+  await page.click(".link-off");
+  await page.waitForSelector("#e2e-off");
+  assert.deepEqual(
+    sent.filter((entry) => entry.path !== "/demo/router/e2e").map((entry) => [entry.path, entry.kind]),
+    [
+      ["/demo/router/e2e/long", "intent"],
+      ["/demo/router/e2e/off", "navigation"],
+    ],
+  );
+  assert.ok(
+    sent.every((entry, index) => entry.request > (sent[index - 1]?.request ?? 0)),
+    "a request reused the value of an earlier one",
+  );
+  assert.ok(
+    sent.every((entry) => entry.registry !== "app"),
+    "the application's Router-Registry replaced the router's",
+  );
+  return `sent ${JSON.stringify(sent)}`;
+});
+
 const server = await startServer();
 const browser = await chromium.launch({ executablePath: await chromiumPath() });
 let failures = 0;

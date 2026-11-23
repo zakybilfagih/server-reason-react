@@ -703,6 +703,23 @@ the status became [Failed] or [DocumentLoad] when the client loaded the target a
 a document. A canceled navigation is not an error. The handler
 is for development tools; the router behaves the same without it.
 
+{3 Request headers}
+
+[~requestHeaders] on [Router.React.Provider] adds headers to every
+navigation and prefetch request. The router calls it when each request
+starts, so loaders can read client state through [DreamRouter.request ()],
+for example which queries the browser already has:
+
+{@reason[
+<Router.React.Provider requestHeaders={() => [("Query-Cache", hashes())]}>
+  <App />
+</Router.React.Provider>
+]}
+
+Headers the router sends itself, [Accept] and any [Router-*] header, keep the
+router's values. A response the navigation cache keeps was made with the
+headers of its request.
+
 {3 Navigation cache}
 
 The router keeps the navigation responses of up to [?pageCacheCapacity]
