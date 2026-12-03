@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Router: a navigation commits once the client component modules its response references have loaded, so the first visit to a page no longer suspends on its chunk, shows the nearest Suspense fallback and waits React's 300 ms reveal throttle. `ReactServerDOMEsbuild.createFromReadableStream` takes `~waitForModules` for this by @zakybilfagih
 * Router: `Router.React.Provider` takes `~requestHeaders`, a function the router calls when each navigation or prefetch request starts and whose headers the request adds, so loaders can see client state. `Accept` and `Router-*` headers keep the router's values by @zakybilfagih
 * **Breaking**: Router: `Router.make` and `Router.group` take `~index`, the route (or redirect) at the scope's own path, written without `~path`: `Router.group(~path="/:id<NoteId.t>", ~index=Router.route(Note, ~page=Pages.Note), [Router.route(EditNote, ~page=Pages.EditNote, ~path="/edit")])`. A route or redirect with `~path="/"` is an error that names `~index`. A group or `Router.make` with no `~index` and no child is an error by @davesnx
 * **Breaking**: Router: `matches` follows the manifest tree: the index route of each scope above the matched route, outermost first, then the matched route. A route no longer lists a flat route that only shares its path prefix, such as `/notes` for `/notes/1`; declare `/notes` as the `~index` of a `/notes` group to list it. On a path or search decode error that a boundary catches, `matches` is empty and `route` is `None` by @davesnx

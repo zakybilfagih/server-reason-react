@@ -3,9 +3,14 @@ type callServer = (string, list(arg)) => Js.Promise.t(React.element);
 
 type options = {callServer};
 
+type streamOptions = {
+  callServer: option(callServer),
+  waitForModules: bool,
+};
+
 [@mel.module "./ReactServerDOMEsbuild.js"]
 external createFromReadableStreamImpl:
-  (Webapi.ReadableStream.t, ~options: options=?, unit) => Js.Promise.t('a) =
+  (Webapi.ReadableStream.t, streamOptions) => Js.Promise.t('a) =
   "createFromReadableStream";
 
 [@mel.module "./ReactServerDOMEsbuild.js"]
@@ -74,17 +79,18 @@ let resolveCallServer = callServer =>
   | None => getCallServer()
   };
 
-let createFromReadableStream = (~callServer=?, stream): Js.Promise.t('a) => {
-  switch (resolveCallServer(callServer)) {
-  | Some(callServer) =>
-    createFromReadableStreamImpl(
-      stream,
-      ~options={ callServer: callServer },
-      (),
-    )
-  | None => createFromReadableStreamImpl(stream, ())
-  };
-};
+/** With [~waitForModules=true], the promise resolves only after the client
+    modules referenced before the root row have loaded, so rendering the
+    result does not suspend on them. */
+let createFromReadableStream =
+    (~callServer=?, ~waitForModules=false, stream): Js.Promise.t('a) =>
+  createFromReadableStreamImpl(
+    stream,
+    {
+      callServer: resolveCallServer(callServer),
+      waitForModules,
+    },
+  );
 
 let createFromFetch = (~callServer=?, promise) => {
   switch (resolveCallServer(callServer)) {

@@ -48,7 +48,7 @@ let decodeNavigation = (kind, value) =>
 
 let decodeBytes = (~kind, bytes) =>
   readableBody(responseOfBytes(bytes))
-  |> ReactServerDOMEsbuild.createFromReadableStream
+  |> ReactServerDOMEsbuild.createFromReadableStream(~waitForModules=true)
   |> Js.Promise.then_((wire: RSC.t) =>
        Js.Promise.resolve(decodeNavigation(kind, wire))
      );
@@ -164,7 +164,9 @@ let fetch =
                  | _ => (Fetch.Response.body(httpResponse), None)
                  };
                decodeStream
-               |> ReactServerDOMEsbuild.createFromReadableStream
+               |> ReactServerDOMEsbuild.createFromReadableStream(
+                    ~waitForModules=true,
+                  )
                |> Js.Promise.then_((wire: RSC.t) =>
                     Js.Promise.resolve(
                       Ok({

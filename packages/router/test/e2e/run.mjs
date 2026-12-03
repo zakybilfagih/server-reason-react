@@ -1386,6 +1386,34 @@ check("request headers reach prefetches and navigations, read when each starts",
   return `sent ${JSON.stringify(sent)}`;
 });
 
+check("a page whose client chunk is not loaded yet shows no Suspense fallback", async ({ page, origin }) => {
+  await page.route("**/NoteEditor.re-*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await page.goto(`${origin}/demo/router`);
+  await ready(page, 'a[href="/demo/router/1"]');
+  const result = await page.evaluate(async () => {
+    let fallback = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector("main")?.innerText.includes("Loading...")) fallback = true;
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    const anchor = document.createElement("a");
+    anchor.href = "/demo/router/new";
+    document.body.append(anchor);
+    const start = performance.now();
+    anchor.click();
+    while (!document.querySelector('input[value="Untitled"]')) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    observer.disconnect();
+    return { fallback, ms: Math.round(performance.now() - start) };
+  });
+  assert.equal(result.fallback, false, "the route's loading fallback was shown while the page's chunk loaded");
+  return `new note editor shown after ${result.ms} ms without the fallback`;
+});
+
 const server = await startServer();
 const browser = await chromium.launch({ executablePath: await chromiumPath() });
 let failures = 0;

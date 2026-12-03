@@ -95,6 +95,7 @@ const ReactFlightClientConfigBundlerEsbuild = {
       id: metadata[ID],
       name: metadata[NAME],
       bundles: metadata[BUNDLES],
+      moduleLoads: bundlerConfig ? bundlerConfig.moduleLoads : undefined,
     };
   },
 
@@ -128,6 +129,9 @@ const ReactFlightClientConfigBundlerEsbuild = {
           throw error;
         },
       );
+    }
+    if (metadata.moduleLoads) {
+      metadata.moduleLoads.push(entry.promise);
     }
     return entry.promise;
   },
@@ -231,17 +235,26 @@ function chainableRoot(chunk) {
  * deserialized React element tree.
  *
  * @param stream - A ReadableStream containing the RSC payload
- * @param options - Optional config: { callServer, temporaryReferences }
+ * @param options - Optional config: { callServer, temporaryReferences, waitForModules }
+ *   With waitForModules, it resolves only after the client modules referenced
+ *   before the root row have loaded.
  */
 export function createFromReadableStream(stream, options) {
-  const response = createResponseFromOptions(options);
+  const moduleLoads = options && options.waitForModules ? [] : null;
+  const response = createResponseFromOptions(options, moduleLoads);
   startReadingFromStream(response, stream);
-  return chainableRoot(getRoot(response));
+  const root = chainableRoot(getRoot(response));
+  if (!moduleLoads) {
+    return root;
+  }
+  return root.then((value) =>
+    Promise.allSettled(moduleLoads).then(() => value),
+  );
 }
 
-function createResponseFromOptions(options) {
+function createResponseFromOptions(options, moduleLoads) {
   let response = createResponse(
-    null,
+    moduleLoads ? { moduleLoads } : null,
     {},
     null,
     callCurrentServerCallback(options ? options.callServer : undefined),
